@@ -2,6 +2,8 @@ import express from "express"
 import usersModel from "./models/user.js";
 import mongoose from "mongoose";
  import bcrypt from "bcryptjs";
+ import jwt from "jsonwebtoken";
+ 
 
 
 const PORT = 3000;
@@ -133,21 +135,42 @@ app.post("/login", async(req, res) =>{
      }
       
      const checkEmail = await usersModel.findOne({email})
-     if(checkEmail){
+     if(!checkEmail){
         return res.json({
-            message: "email address already exist"
+            message: "invalid email or password"
         })
      }
 
      
-     const passwordHash = await bcrypt.compare(password, passwordHash)
-     console.log(passwordHash)
+     const comparePass= await bcrypt.compare(password,  checkEmail.password)
+     console.log(comparePass, "compare")
+
+     if(!comparePass){
+      return res.json({
+        message: "invalid password or email"
+      })
+     }
 
      const user = await usersModel.create({
          
         email,
-        password: passwordHash
+        password: comparePass
      })
+
+    
+      const Token =  jwt.sign({
+        id: usersModel._id,
+        email
+
+      },
+
+      "secret_key",
+
+      {expiresIn:  "5m"}
+    )
+
+    console.log(Token)
+
 
 
      res.json({
